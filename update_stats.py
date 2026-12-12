@@ -9,7 +9,7 @@ API = 'https://api.github.com/graphql'
 HEADERS = {'Authorization': 'Bearer ' + os.environ['ACCESS_TOKEN']}
 USER_NAME = os.environ['USER_NAME']
 SVGS = ('dark_mode.svg', 'light_mode.svg')
-LEFT_DOTS = 12   # left half = 28 cols: 14 fixed + 2 spaces + dots + value
+LEFT_DOTS = 10   # left half = 28 cols: 16 fixed + 2 spaces + dots + value
 RIGHT_DOTS = 19  # right half = 29 cols: 8 fixed + 2 spaces + dots + value
 
 
@@ -23,23 +23,8 @@ def gql(query, **variables):
     return body['data']['user']
 
 
-def affiliated_repos():
-    names, cursor = set(), None
-    while True:
-        repos = gql('''query($login: String!, $cursor: String) { user(login: $login) {
-            repositories(first: 100, after: $cursor,
-                         ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
-                nodes { nameWithOwner } pageInfo { hasNextPage endCursor } } } }''',
-                    cursor=cursor)['repositories']
-        names.update(n['nameWithOwner'] for n in repos['nodes'])
-        if not repos['pageInfo']['hasNextPage']:
-            return names
-        cursor = repos['pageInfo']['endCursor']
-
-
 def get_stats():
     user = gql('query($login: String!) { user(login: $login) { createdAt } }')
-    by_repo = '(maxRepositories: 100) { repository { nameWithOwner } }'
     fmt = '%Y-%m-%dT%H:%M:%SZ'
     now = datetime.datetime.now(datetime.timezone.utc)
     a = datetime.datetime.fromisoformat(user['createdAt'])
@@ -48,16 +33,12 @@ def get_stats():
         b = min(a + datetime.timedelta(days=365), now)
         fields.append(f'y{len(fields)}: contributionsCollection(from: "{a.strftime(fmt)}", '
                       f'to: "{b.strftime(fmt)}") {{ totalCommitContributions '
-                      f'commitContributionsByRepository{by_repo} '
-                      f'pullRequestContributionsByRepository{by_repo} }}')
+                      f'contributionCalendar {{ totalContributions }} }}')
         a = b
     years = gql('query($login: String!) { user(login: $login) { ' + ' '.join(fields) + ' } }')
+    contrib = sum(y['contributionCalendar']['totalContributions'] for y in years.values())
     commits = sum(y['totalCommitContributions'] for y in years.values())
-    repos = affiliated_repos() | {
-        c['repository']['nameWithOwner'] for y in years.values()
-        for key in ('commitContributionsByRepository', 'pullRequestContributionsByRepository')
-        for c in y[key]}
-    return len(repos), commits
+    return contrib, commits
 
 
 def update_svg(path, contrib, commits):
@@ -86,4 +67,4 @@ if __name__ == '__main__':
     for svg in SVGS:
         update_svg(svg, contrib, commits)
     update_readme(contrib, commits)
-    print(f'Contributed: {contrib:,} | Commits: {commits:,}')
+    print(f'Contributions: {contrib:,} | Commits: {commits:,}')
