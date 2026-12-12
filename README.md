@@ -1,6 +1,6 @@
 <a href="https://github.com/agustux/agustux">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agustux/agustux/main/dark_mode.svg?v=34-477">
-    <img alt="agustux's GitHub Profile README" src="https://raw.githubusercontent.com/agustux/agustux/main/light_mode.svg?v=34-477">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/agustux/agustux/main/dark_mode.svg?v=34-481">
+    <img alt="agustux's GitHub Profile README" src="https://raw.githubusercontent.com/agustux/agustux/main/light_mode.svg?v=34-481">
   </picture>
 </a>
