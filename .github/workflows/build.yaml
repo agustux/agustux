@@ -4,7 +4,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: "9 */6 * * *"
+    - cron: "23 */6 * * *" # same as agustux.github.io deploy.yml
   workflow_dispatch:
 permissions:
   contents: write
